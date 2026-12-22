@@ -13,7 +13,11 @@ Updates only work in installed builds; `npm start` and the e2e tests never check
    GitHub → Settings → Developer settings → Personal access tokens →
    fine-grained token, repository access to the release repo,
    permission **Contents: Read and write**.
-2. Keep the token out of the repo. Set it only in the terminal you release from.
+2. Save it in your Windows user settings (run once, in your own PowerShell window),
+   never in the repo:
+   ```
+   [Environment]::SetEnvironmentVariable('GH_TOKEN', '<token>', 'User')
+   ```
 
 ## Each release
 
@@ -24,20 +28,29 @@ Updates only work in installed builds; `npm start` and the e2e tests never check
    ```
 2. Raise `version` in `package.json` (for example 1.0.0 → 1.1.0). The app only
    updates when the published version is higher than the installed one.
-3. Commit, then tag the commit with the same version: `git tag v1.1.0`.
+3. Commit and push (`git push`). The script refuses to run with uncommitted or
+   unpushed changes, so the release always matches what is on GitHub.
 4. Build and upload (PowerShell):
    ```
-   $env:GH_TOKEN = "<token>"
+   $env:GH_TOKEN = [Environment]::GetEnvironmentVariable('GH_TOKEN', 'User')
    npm run release
    ```
-   This creates a **draft** release on GitHub with three files:
+   `scripts/release.js` creates the **draft** release first, then runs electron-builder,
+   then checks that the draft has exactly these three files and that they match `dist/`:
    `JSON-Config-Editor-Setup-<version>.exe`, its `.blockmap`, and `latest.yml`.
+   It stops if the version is already published, or if there is more than one draft for it.
 5. On GitHub, open the draft, add release notes and click **Publish release**.
-   Installed apps see the update only after the release is published.
+   GitHub creates the `v<version>` tag then. Installed apps see the update only after
+   the release is published.
+
+To re-check a release against the local `dist/` folder without changing anything:
+`npm run release -- --check`.
 
 ## Notes
 
 - Never delete or rename `latest.yml` in a release; it is what installed apps read.
+- Don't run `electron-builder --publish always` directly: when no draft exists yet, its
+  parallel uploads each create their own release and split the files across duplicates.
 - To build an installer without publishing, use `npm run dist`.
 - The installer is not code-signed, so Windows SmartScreen warns when people run
   it. Signing (a certificate or Azure Trusted Signing) removes the warning; decide

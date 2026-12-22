@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always",
+    "release": "node scripts/release.js",
     "test": "node --test",
     "test:e2e": "node --test --test-concurrency=1 e2e/*.spec.js"
   },
