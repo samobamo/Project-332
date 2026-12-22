@@ -39,12 +39,27 @@ Updates only work in installed builds; `npm start` and the e2e tests never check
    then checks that the draft has exactly these three files and that they match `dist/`:
    `JSON-Config-Editor-Setup-<version>.exe`, its `.blockmap`, and `latest.yml`.
    It stops if the version is already published, or if there is more than one draft for it.
-5. On GitHub, open the draft, add release notes and click **Publish release**.
+
+   > **⚠ Don't publish the draft while the script is running.** The draft appears on
+   > GitHub as soon as the script starts but stays empty until the build finishes, which
+   > takes a few minutes. electron-builder only uploads into drafts, so if the release is
+   > published before then, it skips all three files and the release goes out empty
+   > (this happened with v1.0.1). Wait until the script ends with
+   > `✔ Draft v<version> has all 3 files and they match dist/`.
+5. On GitHub, open the draft, check that it lists the installer, the `.blockmap` and
+   `latest.yml`, add release notes and click **Publish release**.
    GitHub creates the `v<version>` tag then. Installed apps see the update only after
    the release is published.
 
 To re-check a release against the local `dist/` folder without changing anything:
 `npm run release -- --check`.
+
+### If a release was published without its files
+
+The files are still in `dist/`. On GitHub, edit the release, drag in
+`JSON-Config-Editor-Setup-<version>.exe`, its `.blockmap` and `latest.yml` (don't
+rename them), wait for the uploads to finish and click **Update release**. Then run
+`npm run release -- --check` to confirm all three files are there.
 
 ## Notes
 
