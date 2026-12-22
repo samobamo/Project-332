@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON Config Editor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="toolbar">
+      <nav class="app-menu" aria-label="Application menu">
+        <div class="menu-item">
+          <button class="menu-trigger" type="button" aria-expanded="false">File</button>
+          <div class="menu-dropdown">
+            <button type="button" data-menu-action="new">New</button>
+            <button type="button" data-menu-action="open">Open...</button>
+            <button type="button" data-menu-action="save">Save</button>
+            <button type="button" data-menu-action="save-as">Save As...</button>
+            <div class="menu-separator"></div>
+            <button type="button" data-menu-action="load-schema">Load JSON Schema...</button>
+            <button type="button" data-menu-action="clear-schema">Clear JSON Schema</button>
+            <div class="menu-separator"></div>
+            <div class="menu-submenu-item">
+              <button class="menu-submenu-trigger" type="button" aria-expanded="false">Recent Files <span>›</span></button>
+              <div id="recent-files" class="menu-submenu" aria-label="Recent files"></div>
+            </div>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button class="menu-trigger" type="button" aria-expanded="false">Edit</button>
+          <div class="menu-dropdown">
+            <button type="button" data-menu-action="undo">Undo</button>
+            <button type="button" data-menu-action="redo">Redo</button>
+            <button type="button" data-menu-action="find">Find</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button class="menu-trigger" type="button" aria-expanded="false">View</button>
+          <div class="menu-dropdown">
+            <button type="button" data-menu-action="expand">Expand all</button>
+            <button type="button" data-menu-action="collapse">Collapse all</button>
+            <button type="button" data-menu-action="format">Format JSON</button>
+            <button type="button" data-menu-action="toggle-preview">Show/hide preview</button>
+            <button type="button" data-menu-action="theme">Toggle theme</button>
+          </div>
+        </div>
+      </nav>
+      <span class="brand">JSON Config Editor</span>
+      <span class="document-title" id="document-title">Untitled</span>
+      <span class="toolbar-group primary-actions">
+        <button id="btn-new" class="icon-button" type="button" title="New document" aria-label="New document"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></button>
+        <button id="btn-open" class="icon-button" type="button" title="Open JSON file" aria-label="Open JSON file"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+        <button id="btn-save" class="icon-button" type="button" title="Save" aria-label="Save"><svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v6h8V3M7 21v-7h10v7"/></svg></button>
+        <button id="btn-save-as" class="icon-button" type="button" title="Save as" aria-label="Save as"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+      </span>
+      <span class="toolbar-group">
+        <button id="btn-undo" class="icon-button" type="button" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button id="btn-redo" class="icon-button" type="button" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+        <button id="btn-toggle-tree" type="button">Expand all</button>
+      </span>
+      <input id="search-box" type="search" placeholder="Search keys and values" aria-label="Search keys and values">
+      <label class="toolbar-checkbox" title="Format valid JSON automatically">
+        <input id="auto-format" type="checkbox">
+        <span>Auto format</span>
+      </label>
+      <button id="btn-format" type="button">Format</button>
+      <button id="btn-toggle-preview" type="button" title="Show or hide the preview pane">Hide preview</button>
+      <button id="btn-theme" type="button" title="Toggle theme">Dark mode</button>
+    </header>
+
+    <div id="tabs" class="tabs" role="tablist" aria-label="Open documents"></div>
+
+    <main class="workspace">
+      <section id="raw-view" class="editor-view raw-pane" aria-label="Raw JSON editor">
+        <div class="pane-header"><span>JSON</span><span id="raw-state">editable</span></div>
+        <div class="raw-editor-wrap">
+          <div class="line-numbers" aria-hidden="true"></div>
+          <div class="raw-editor-stack">
+            <div id="raw-line-mark" class="raw-line-mark" aria-hidden="true"></div>
+            <pre id="raw-highlight" aria-hidden="true"></pre>
+            <textarea id="raw-editor" spellcheck="false" aria-label="Raw JSON"></textarea>
+          </div>
+        </div>
+        <div id="validation" class="validation" role="status"></div>
+      </section>
+      <div id="pane-divider" class="pane-divider" role="separator" aria-label="Resize editor panes" aria-orientation="vertical" tabindex="0"></div>
+      <section id="tree-view" class="editor-view tree-pane" aria-label="JSON tree editor">
+        <div class="pane-header"><span>properties</span><span id="tree-state">Object</span></div>
+        <div id="tree-container" class="tree-container"></div>
+      </section>
+    </main>
+
+    <footer id="status-bar">
+      <span id="status-message">Ready</span>
+      <span id="status-details"></span>
+    </footer>
+  </div>
+  <script src="json-error.js"></script>
+  <script src="json-highlight.js"></script>
+  <script src="schema.js"></script>
+  <script src="value-hints.js"></script>
+  <script src="editor.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

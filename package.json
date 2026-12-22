@@ -1,0 +1,46 @@
+{
+  "name": "json-config-editor",
+  "productName": "JSON Config Editor",
+  "author": "JSON Config Editor",
+  "version": "1.0.0",
+  "description": "A lightweight standalone visual JSON editor for schema-less configuration files.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "test": "node --test",
+    "test:e2e": "node --test --test-concurrency=1 e2e/*.spec.js"
+  },
+  "devDependencies": {
+    "electron": "^44.4.3",
+    "electron-builder": "^26.0.12",
+    "playwright-core": "^1.66.1"
+  },
+  "build": {
+    "appId": "com.example.jsonconfigeditor",
+    "productName": "JSON Config Editor",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "fileAssociations": [
+      {
+        "ext": "json",
+        "name": "JSON Config File",
+        "description": "JSON configuration file",
+        "role": "Editor"
+      }
+    ]
+  },
+  "allowScripts": {}
+}
