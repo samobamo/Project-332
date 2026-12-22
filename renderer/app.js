@@ -1005,28 +1005,47 @@
 
   let closeInProgress = false;
 
-  // Asks about every tab with unsaved changes; closes only if none of them is cancelled or fails to save.
-  async function handleCloseRequest() {
-    // Tell the main process the renderer is responsive before doing any slow work.
-    api.acknowledgeCloseRequest();
+  // Asks about every tab with unsaved changes. Resolves true when none was cancelled or failed to save.
+  async function resolveUnsavedTabs() {
+    captureActiveTab();
+    for (const tab of state.tabs.filter((item) => item.dirty)) {
+      if (!state.tabs.includes(tab) || !tab.dirty) continue;
+      if (tab.id !== state.activeTabId) activateTab(tab.id);
+      const decision = await api.requestCloseConfirmation(tabDisplayName(tab));
+      if (decision === 2) return false;
+      if (decision === 0) {
+        await doSave();
+        if (state.dirty) return false;
+      }
+    }
+    return true;
+  }
+
+  /** Runs `action` once every unsaved tab has been saved or discarded; one at a time. */
+  async function closeAfterResolvingTabs(action) {
     if (closeInProgress) return;
     closeInProgress = true;
     try {
-      captureActiveTab();
-      for (const tab of state.tabs.filter((item) => item.dirty)) {
-        if (!state.tabs.includes(tab) || !tab.dirty) continue;
-        if (tab.id !== state.activeTabId) activateTab(tab.id);
-        const decision = await api.requestCloseConfirmation(tabDisplayName(tab));
-        if (decision === 2) return;
-        if (decision === 0) {
-          await doSave();
-          if (state.dirty) return;
-        }
-      }
-      api.approveClose();
+      if (await resolveUnsavedTabs()) action();
     } finally {
       closeInProgress = false;
     }
+  }
+
+  async function handleCloseRequest() {
+    // Tell the main process the renderer is responsive before doing any slow work.
+    api.acknowledgeCloseRequest();
+    await closeAfterResolvingTabs(api.approveClose);
+  }
+
+  function showUpdateNotice(version) {
+    if (!version) return;
+    elements.updateText.textContent = `Version ${version} is ready and installs when you close the app.`;
+    elements.updateNotice.hidden = false;
+  }
+
+  function restartToUpdate() {
+    return closeAfterResolvingTabs(api.installUpdate);
   }
 
   function bindEvents() {
@@ -1292,6 +1311,9 @@
       }
     });
     api.onCloseRequest(handleCloseRequest);
+    api.onUpdateReady(showUpdateNotice);
+    api.getPendingUpdate().then(showUpdateNotice).catch(() => {});
+    elements.installUpdateButton.addEventListener('click', restartToUpdate);
     window.addEventListener('focus', checkExternalChange);
     elements.validation.addEventListener('click', jumpToRawError);
     refreshRecentFiles();
@@ -1327,7 +1349,10 @@
       themeButton: document.getElementById('btn-theme'),
       rawState: document.getElementById('raw-state'),
       treeState: document.getElementById('tree-state'),
-      tabs: document.getElementById('tabs')
+      tabs: document.getElementById('tabs'),
+      updateNotice: document.getElementById('update-notice'),
+      updateText: document.getElementById('update-text'),
+      installUpdateButton: document.getElementById('btn-install-update')
     });
     if (state.paneWidth >= 240 && state.paneWidth <= elements.workspace.clientWidth - 306) {
       elements.rawView.style.flexBasis = `${state.paneWidth}px`;

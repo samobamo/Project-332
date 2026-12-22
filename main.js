@@ -278,6 +278,39 @@ ipcMain.on('app:approve-close', () => {
   });
 });
 
+// --- Auto update (GitHub Releases, see "publish" in package.json) ---
+
+const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
+let downloadedUpdateVersion = null;
+
+function setupAutoUpdates() {
+  // Only installed builds can update; `npm start` and the e2e tests never check.
+  if (!app.isPackaged || process.env.JSON_EDITOR_E2E === '1') return;
+  const { autoUpdater } = require('electron-updater');
+  autoUpdater.autoDownload = true;
+  // A downloaded update installs silently the next time the app closes.
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-downloaded', (info) => {
+    downloadedUpdateVersion = info.version;
+    send('update:ready', info.version);
+  });
+  autoUpdater.on('error', (err) => console.error('Update check failed', err));
+
+  // The renderer has already asked about unsaved changes before sending this.
+  ipcMain.on('update:install', () => {
+    if (!downloadedUpdateVersion) return;
+    closeApproved = true;
+    clearRecovery().finally(() => autoUpdater.quitAndInstall(true, true));
+  });
+
+  const check = () => autoUpdater.checkForUpdates().catch((err) => console.error('Update check failed', err));
+  check();
+  setInterval(check, UPDATE_CHECK_INTERVAL_MS);
+}
+
+// Lets a renderer that loads after the download still show the notice.
+ipcMain.handle('update:pending', () => downloadedUpdateVersion);
+
 ipcMain.handle('window:setTheme', (_event, theme) => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const dark = theme === 'dark';
@@ -301,6 +334,7 @@ if (gotSingleInstanceLock) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     createWindow();
+    setupAutoUpdates();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -18,6 +18,9 @@ contextBridge.exposeInMainWorld('api', {
   acknowledgeCloseRequest: () => ipcRenderer.send('app:close-ack'),
   approveClose: () => ipcRenderer.send('app:approve-close'),
   onCloseRequest: (callback) => ipcRenderer.on('app:request-close', callback),
+  getPendingUpdate: () => ipcRenderer.invoke('update:pending'),
+  onUpdateReady: (callback) => ipcRenderer.on('update:ready', (_evt, version) => callback(version)),
+  installUpdate: () => ipcRenderer.send('update:install'),
 
   onMenu: (channel, callback) => {
     const validChannels = [

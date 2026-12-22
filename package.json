@@ -1,14 +1,15 @@
 {
   "name": "json-config-editor",
   "productName": "JSON Config Editor",
-  "author": "JSON Config Editor",
+  "author": "samobamo",
   "version": "1.0.0",
   "description": "A lightweight standalone visual JSON editor for schema-less configuration files.",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always",
     "test": "node --test",
     "test:e2e": "node --test --test-concurrency=1 e2e/*.spec.js"
   },
@@ -18,8 +19,15 @@
     "playwright-core": "^1.66.1"
   },
   "build": {
-    "appId": "com.example.jsonconfigeditor",
+    "appId": "io.github.samobamo.jsonconfigeditor",
     "productName": "JSON Config Editor",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "samobamo",
+        "repo": "Project-332"
+      }
+    ],
     "files": [
       "main.js",
       "preload.js",
@@ -30,6 +38,7 @@
       "target": "nsis"
     },
     "nsis": {
+      "artifactName": "JSON-Config-Editor-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     },
@@ -42,5 +51,8 @@
       }
     ]
   },
-  "allowScripts": {}
+  "allowScripts": {},
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

@@ -138,6 +138,35 @@ test("closing with Don't Save for every tab", { timeout: 30000 }, async () => {
   });
 });
 
+test('update notice: Restart now asks about unsaved tabs before installing', { timeout: 30000 }, async () => {
+  await withApp('update-restart', async (app, { files }) => {
+    // The updater only runs in installed builds, so fake a finished download and record install requests.
+    await app.app.evaluate(({ ipcMain, BrowserWindow }) => {
+      globalThis.__installRequests = 0;
+      ipcMain.on('update:install', () => { globalThis.__installRequests += 1; });
+      BrowserWindow.getAllWindows()[0].webContents.send('update:ready', '9.9.9');
+    });
+    await app.page.waitForSelector('#update-notice:not([hidden])', { timeout: 5000 });
+    assert.match(await app.page.innerText('#update-text'), /9\.9\.9/);
+    const installRequests = () => app.app.evaluate(() => globalThis.__installRequests);
+
+    await makeTwoUnsavedTabs(app, files);
+    await app.answer('box', { response: 2 }); // Cancel
+    await app.page.click('#btn-install-update');
+    await sleep(500);
+    assert.equal(await installRequests(), 0, 'Cancel stops the restart');
+
+    await app.answer('box', { response: 0 }); // a.json: Save
+    await app.answer('box', { response: 1 }); // b.json: Don't Save
+    await app.page.click('#btn-install-update');
+    const deadline = Date.now() + 5000;
+    while ((await installRequests()) === 0 && Date.now() < deadline) await sleep(100);
+    assert.equal(await installRequests(), 1, 'install starts once every tab is answered');
+    assert.equal(readJson(files.a).edited, 'a', 'Save writes a.json first');
+    assert.equal(readJson(files.b).edited, undefined, "Don't Save leaves b.json alone");
+  });
+});
+
 test('a frozen window is still force-closed after about 5 s', { timeout: 30000 }, async () => {
   await withApp('close-frozen', async (app) => {
     await app.setRawJson({ unsaved: true });
